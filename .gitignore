@@ -1,7 +1,13 @@
 # Android build outputs and signing keys
 android/build/
+android/bin/
+android/gen/
 android/*.jks
 android/*.keystore
+.gradle/
+local.properties
+.idea/
+*.iml
 *.apk
 *.aab
 *.idsig

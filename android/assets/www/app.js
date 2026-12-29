@@ -94,6 +94,8 @@
     importBtn: document.getElementById('importBtn'),
     exportAllBtn: document.getElementById('exportAllBtn'),
     importFileInput: document.getElementById('importFileInput'),
+    installAppBtn: document.getElementById('installAppBtn'),
+    themeColorMeta: document.querySelector('meta[name="theme-color"]'),
     toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
     categorySelect: document.getElementById('categorySelect'),
     writeModeBtn: document.getElementById('writeModeBtn'),
@@ -364,6 +366,7 @@
       '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">' +
       '<path d="M16 3H8v2l1 1v5l-2 2v2h4v6l1 1 1-1v-6h4v-2l-2-2V6l1-1V3z"/></svg>';
 
+    const fragment = document.createDocumentFragment();
     filtered.forEach((note) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -384,13 +387,9 @@
         </div>
       `;
 
-      btn.addEventListener('click', () => {
-        selectNote(note.id);
-        closeMobileSidebar();
-      });
-
-      el.notesList.appendChild(btn);
+      fragment.appendChild(btn);
     });
+    el.notesList.appendChild(fragment);
   }
 
   function renderActiveNote() {
@@ -438,15 +437,6 @@
     if (isPreview) {
       const note = getActiveNote();
       el.notePreview.innerHTML = note ? renderMarkdown(note.content) : '';
-      // Interactive checkboxes in Preview mode
-      el.notePreview.querySelectorAll('li.task-item').forEach((li) => {
-        const lineIdx = Number(li.dataset.line);
-        const cb = li.querySelector('input[type="checkbox"]');
-        if (!cb) return;
-        cb.addEventListener('change', () => {
-          toggleTaskLine(lineIdx, cb.checked);
-        });
-      });
     }
   }
 
@@ -466,6 +456,9 @@
 
   function applyPrefs() {
     document.documentElement.dataset.theme = prefs.theme;
+    if (el.themeColorMeta) {
+      el.themeColorMeta.setAttribute('content', prefs.theme === 'dark' ? '#161614' : '#2f5d50');
+    }
     if (window.AndroidBridge && typeof window.AndroidBridge.setTheme === 'function') {
       try { window.AndroidBridge.setTheme(prefs.theme === 'dark'); } catch {}
     }
@@ -548,11 +541,31 @@
     hideToast();
   }
 
+  let listRenderTimer = null;
+  function scheduleListRender(delay = 150) {
+    clearTimeout(listRenderTimer);
+    listRenderTimer = setTimeout(() => {
+      renderNotesList();
+    }, delay);
+  }
+
+  function flushSave() {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    persistNotes();
+    el.saveDot.classList.remove('saving');
+    el.saveStatus.textContent = 'Saved locally';
+    const note = getActiveNote();
+    if (note) el.noteMeta.textContent = `Edited ${formatFullDate(note.updatedAt)}`;
+  }
+
   function scheduleSave() {
     el.saveDot.classList.add('saving');
     el.saveStatus.textContent = 'Saving…';
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
+      saveTimer = null;
       persistNotes();
       el.saveDot.classList.remove('saving');
       el.saveStatus.textContent = 'Saved locally';
@@ -739,9 +752,24 @@
   el.emptyNewNoteBtn.addEventListener('click', createNote);
   el.toastUndoBtn.addEventListener('click', undoDelete);
 
+  el.notesList.addEventListener('click', (e) => {
+    const btn = e.target.closest('.note-item');
+    if (!btn || !btn.dataset.id) return;
+    selectNote(btn.dataset.id);
+    closeMobileSidebar();
+  });
+
+  el.notePreview.addEventListener('change', (e) => {
+    const cb = e.target.closest('li.task-item input[type="checkbox"]');
+    if (!cb) return;
+    const li = cb.closest('li.task-item');
+    if (!li) return;
+    toggleTaskLine(Number(li.dataset.line), cb.checked);
+  });
+
   el.searchInput.addEventListener('input', () => {
     searchQuery = el.searchInput.value;
-    renderNotesList();
+    scheduleListRender(100);
   });
 
   el.filterBar.addEventListener('click', (e) => {
@@ -771,7 +799,7 @@
     if (!note) return;
     note.title = el.noteTitle.value;
     note.updatedAt = Date.now();
-    renderNotesList();
+    scheduleListRender(150);
     scheduleSave();
   });
 
@@ -788,7 +816,7 @@
     note.content = el.noteContent.value;
     note.updatedAt = Date.now();
     updateStats(note.content);
-    renderNotesList();
+    scheduleListRender(150);
     scheduleSave();
   });
 
@@ -996,6 +1024,11 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
+
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSave();
+  });
 
   // Init
   applyPrefs();
