@@ -2,6 +2,13 @@
 
 A clean, fast, offline-first Notepad web app built with **HTML, Vanilla CSS, and Vanilla JavaScript**.
 
+## Download Android APK
+
+- **[Download notepad-app.apk (v1.0.0 — 122 KB)](https://raw.githubusercontent.com/devrajmahato/notepad-app/main/download/notepad-app.apk)**
+- Package: `com.devrajmahato.notepad` (Android 7.0+)
+- SHA-256: `de5c480164b2ea9c8c4219a6894ea66f7f9c8e39849d8deec89c9843ffbfbbe2`
+- Signature: Verified APK Signature Scheme v2 & v3
+
 ## Features
 
 - **Multiple Notes & Auto-Save** — Automatically saves every keystroke to `localStorage`.

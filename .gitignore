@@ -4,8 +4,9 @@ android/*.jks
 android/*.keystore
 *.apk
 *.aab
+*.idsig
+!download/notepad-app.apk
 
 # OS / editor noise
 .DS_Store
 Thumbs.db
-*.idsig
