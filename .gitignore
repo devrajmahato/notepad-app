@@ -1,0 +1,10 @@
+# Android build outputs and signing keys
+android/build/
+android/*.jks
+android/*.keystore
+*.apk
+*.aab
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
